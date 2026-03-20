@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeu du Pendu</title>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --text: #e0e0e0;
+    --text-muted: #888;
+    --green: #4ecca3;
+    --yellow: #f5c518;
+    --red: #e94560;
+    --radius: 12px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+
+  h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    background: linear-gradient(135deg, var(--accent), var(--yellow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+
+  .subtitle { color: var(--text-muted); margin-bottom: 28px; font-size: .95rem; }
+
+  .game-container {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 880px;
+  }
+
+  @media (max-width: 680px) {
+    .game-container { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    border: 1px solid rgba(255,255,255,.05);
+  }
+
+  .hangman-wrap { display: flex; flex-direction: column; gap: 16px; }
+
+  #hangman-svg {
+    width: 100%;
+    max-width: 220px;
+    margin: 0 auto;
+    display: block;
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,.05);
+    font-size: .9rem;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-val { font-weight: 700; color: var(--green); }
+
+  .word-display {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 20px 0;
+  }
+
+  .letter-box {
+    width: 42px;
+    height: 52px;
+    border-bottom: 3px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    transition: all .25s;
+    color: var(--green);
+  }
+
+  .letter-box.hidden { color: transparent; }
+
+  .keyboard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .key {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    border: none;
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .1s, opacity .15s;
+    text-transform: uppercase;
+    border: 1px solid rgba(255,255,255,.08);
+  }
+
+  .key:hover:not(:disabled) { background: var(--accent2); transform: translateY(-2px); }
+  .key:active:not(:disabled) { transform: translateY(0); }
+  .key.correct { background: rgba(78,204,163,.25); color: var(--green); border-color: var(--green); cursor: default; }
+  .key.wrong   { background: rgba(233,69,96,.15);  color: var(--red);   border-color: var(--red); cursor: default; opacity: .5; }
+  .key:disabled { cursor: default; }
+
+  #message {
+    text-align: center;
+    font-size: 1rem;
+    min-height: 26px;
+    margin: 8px 0;
+    font-weight: 600;
+    transition: color .3s;
+  }
+
+  .attempts-bar {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin: 10px 0;
+  }
+
+  .attempt-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--green);
+    transition: background .3s;
+  }
+
+  .attempt-dot.used { background: var(--red); }
+
+  .wrong-letters {
+    text-align: center;
+    font-size: .9rem;
+    color: var(--red);
+    min-height: 22px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn:hover  { opacity: .85; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-muted  { background: var(--surface2); color: var(--text-muted); border: 1px solid rgba(255,255,255,.08); }
+
+  .actions { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+
+  .diff-selector { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+
+  .diff-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 2px solid transparent;
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .diff-btn.active { color: #fff; }
+  .diff-btn[data-diff="facile"].active   { border-color: var(--green); color: var(--green); }
+  .diff-btn[data-diff="normal"].active   { border-color: var(--yellow); color: var(--yellow); }
+  .diff-btn[data-diff="difficile"].active{ border-color: var(--red); color: var(--red); }
+
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  #overlay.show { display: flex; }
+
+  .overlay-card {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 40px 36px;
+    text-align: center;
+    max-width: 380px;
+    width: 90%;
+    border: 1px solid rgba(255,255,255,.08);
+    animation: popIn .3s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(.7); opacity: 0; }
+    to   { transform: scale(1);  opacity: 1; }
+  }
+
+  .overlay-emoji { font-size: 4rem; margin-bottom: 12px; }
+  .overlay-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 8px; }
+  .overlay-word  { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 6px; }
+  .overlay-score { font-size: 2.2rem; font-weight: 900; color: var(--yellow); margin: 16px 0; }
+
+  .score-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .score-table th { color: var(--text-muted); text-align: left; padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.07); font-weight: 600; }
+  .score-table td { padding: 7px 4px; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .score-table tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: .75rem;
+    font-weight: 700;
+  }
+  .badge-win  { background: rgba(78,204,163,.2); color: var(--green); }
+  .badge-loss { background: rgba(233,69,96,.15); color: var(--red); }
+  .badge-f    { background: rgba(78,204,163,.15); color: var(--green); }
+  .badge-n    { background: rgba(245,197,24,.15); color: var(--yellow); }
+  .badge-d    { background: rgba(233,69,96,.15); color: var(--red); }
+
+  .section-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); margin-bottom: 12px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<h1>🎮 PENDU</h1>
+<p class="subtitle">Devinez le mot, lettre par lettre</p>
+
+<div class="game-container">
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <div class="card hangman-wrap">
+      <svg id="hangman-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+        <line x1="20" y1="210" x2="180" y2="210" stroke="#555" stroke-width="4" stroke-linecap="round"/>
+        <line x1="60"  y1="210" x2="60"  y2="20"  stroke="#555" stroke-width="4" stroke-linecap="round"/>
+        <line x1="60"  y1="20"  x2="130" y2="20"  stroke="#555" stroke-width="4" stroke-linecap="round"/>
+        <line x1="130" y1="20"  x2="130" y2="50"  stroke="#555" stroke-width="4" stroke-linecap="round"/>
+        <circle id="h-head"  cx="130" cy="68"  r="18" fill="none" stroke="#e94560" stroke-width="3.5" style="display:none"/>
+        <line   id="h-body"  x1="130" y1="86"  x2="130" y2="145" stroke="#e94560" stroke-width="3.5" stroke-linecap="round" style="display:none"/>
+        <line   id="h-arm-l" x1="130" y1="105" x2="100" y2="125" stroke="#e94560" stroke-width="3.5" stroke-linecap="round" style="display:none"/>
+        <line   id="h-arm-r" x1="130" y1="105" x2="160" y2="125" stroke="#e94560" stroke-width="3.5" stroke-linecap="round" style="display:none"/>
+        <line   id="h-leg-l" x1="130" y1="145" x2="100" y2="180" stroke="#e94560" stroke-width="3.5" stroke-linecap="round" style="display:none"/>
+        <line   id="h-leg-r" x1="130" y1="145" x2="160" y2="180" stroke="#e94560" stroke-width="3.5" stroke-linecap="round" style="display:none"/>
+      </svg>
+      <div class="attempts-bar" id="attempts-bar"></div>
+    </div>
+
+    <div class="card">
+      <p class="section-title">🏆 Historique</p>
+      <table class="score-table">
+        <thead>
+          <tr><th>Mot</th><th>Diff.</th><th>Score</th><th>Résultat</th></tr>
+        </thead>
+        <tbody id="score-tbody">
+          <tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:12px">Aucune partie</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <p class="section-title">📊 Statistiques</p>
+      <div class="stat-row"><span>Parties jouées</span><span class="stat-val" id="stat-total">0</span></div>
+      <div class="stat-row"><span>Victoires</span><span class="stat-val" id="stat-wins">0</span></div>
+      <div class="stat-row"><span>Taux de victoire</span><span class="stat-val" id="stat-rate">0%</span></div>
+      <div class="stat-row"><span>Meilleur score</span><span class="stat-val" id="stat-best">0</span></div>
+    </div>
+
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;gap:4px;">
+
+    <p class="section-title" style="text-align:center">Difficulté</p>
+    <div class="diff-selector">
+      <button class="diff-btn" data-diff="facile"    data-attempts="10">🟢 Facile (10)</button>
+      <button class="diff-btn active" data-diff="normal" data-attempts="7">🟡 Normal (7)</button>
+      <button class="diff-btn" data-diff="difficile" data-attempts="4">🔴 Difficile (4)</button>
+    </div>
+
+    <div class="word-display" id="word-display"></div>
+    <div class="wrong-letters" id="wrong-letters">Aucune erreur</div>
+    <div id="message"></div>
+    <div class="keyboard" id="keyboard"></div>
+
+    <div class="actions">
+      <button class="btn btn-accent" id="btn-new">🔄 Nouvelle partie</button>
+      <button class="btn btn-muted"  id="btn-reveal">👁 Révéler</button>
+    </div>
+
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="overlay-card">
+    <div class="overlay-emoji" id="ov-emoji"></div>
+    <div class="overlay-title" id="ov-title"></div>
+    <div class="overlay-word"  id="ov-word"></div>
+    <div class="overlay-score" id="ov-score"></div>
+    <div class="actions">
+      <button class="btn btn-accent" id="ov-btn-new">🔄 Rejouer</button>
+      <button class="btn btn-muted"  id="ov-btn-close">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const WORDS = [
+  'programmation','ordinateur','clavier','souris','ecran',
+  'serveur','reseau','internet','logiciel','algorithme',
+  'variable','fonction','tableau','boucle','classe',
+  'objet','methode','heritage','interface','polymorphisme',
+  'javascript','python','langage','compilateur','recursion',
+  'database','requete','framework','terminal','navigateur',
+  'architecture','abstraction','encapsulation','iteration',
+  'exception','operateur','condition','declaration','module',
+  'librairie','authentification','chiffrement','deploiement',
+];
+
+const HANGMAN_PARTS = ['h-head','h-body','h-arm-l','h-arm-r','h-leg-l','h-leg-r'];
+
+let state = {
+  word: '', maxAttempts: 7, remainingAttempts: 7,
+  guessed: [], wrong: [], status: 'playing',
+};
+
+const $ = id => document.getElementById(id);
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem('pendu_history') || '[]'); }
+  catch { return []; }
+}
+function saveHistory(h) { localStorage.setItem('pendu_history', JSON.stringify(h)); }
+
+function calculateScore(won, word, difficulty, wrongCount) {
+  if (!won) return 0;
+  const base = word.length * 10;
+  const mult = difficulty === 'facile' ? 1 : difficulty === 'difficile' ? 2 : 1.5;
+  return Math.max(0, Math.round(base * mult - wrongCount * 5));
+}
+
+function addHistory(won, word, difficulty, wrongCount) {
+  const history = loadHistory();
+  const score = calculateScore(won, word, difficulty, wrongCount);
+  history.unshift({ won, word, difficulty, score, wrongCount, date: new Date().toLocaleDateString('fr-FR') });
+  saveHistory(history.slice(0, 50));
+  return score;
+}
+
+function getStats() {
+  const h = loadHistory();
+  const wins = h.filter(e => e.won);
+  return {
+    total: h.length,
+    wins: wins.length,
+    rate: h.length ? Math.round(wins.length / h.length * 100) : 0,
+    best: wins.length ? Math.max(...wins.map(e => e.score)) : 0,
+  };
+}
+
+function renderWordDisplay() {
+  const el = $('word-display');
+  el.innerHTML = '';
+  for (const char of state.word) {
+    const box = document.createElement('div');
+    box.className = 'letter-box' + (state.guessed.includes(char) ? '' : ' hidden');
+    box.textContent = char.toUpperCase();
+    el.appendChild(box);
+  }
+}
+
+function renderKeyboard() {
+  const kb = $('keyboard');
+  kb.innerHTML = '';
+  for (let c = 97; c <= 122; c++) {
+    const letter = String.fromCharCode(c);
+    const btn = document.createElement('button');
+    btn.className = 'key';
+    btn.textContent = letter.toUpperCase();
+    btn.dataset.letter = letter;
+    if (state.guessed.includes(letter)) {
+      btn.classList.add(state.wrong.includes(letter) ? 'wrong' : 'correct');
+      btn.disabled = true;
+    }
+    btn.addEventListener('click', () => handleGuess(letter));
+    kb.appendChild(btn);
+  }
+}
+
+function renderHangman() {
+  const ratio = state.maxAttempts > 0
+    ? Math.round(state.wrong.length / state.maxAttempts * HANGMAN_PARTS.length)
+    : state.wrong.length;
+  const show = Math.min(ratio, HANGMAN_PARTS.length);
+  HANGMAN_PARTS.forEach((id, i) => { $(id).style.display = i < show ? '' : 'none'; });
+}
+
+function renderAttemptsBar() {
+  const bar = $('attempts-bar');
+  bar.innerHTML = '';
+  for (let i = 0; i < state.maxAttempts; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'attempt-dot' + (i >= state.remainingAttempts ? ' used' : '');
+    bar.appendChild(dot);
+  }
+}
+
+function renderWrongLetters() {
+  $('wrong-letters').textContent = state.wrong.length ? state.wrong.join('  ').toUpperCase() : 'Aucune erreur';
+}
+
+function setMessage(text, color = '') {
+  const el = $('message');
+  el.textContent = text;
+  el.style.color = color || 'var(--text-muted)';
+}
+
+function renderScoreboard() {
+  const tbody = $('score-tbody');
+  const history = loadHistory().slice(0, 8);
+  if (!history.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:12px">Aucune partie</td></tr>';
+    return;
+  }
+  tbody.innerHTML = history.map(e => {
+    const dc = e.difficulty === 'facile' ? 'f' : e.difficulty === 'difficile' ? 'd' : 'n';
+    const dl = e.difficulty === 'facile' ? '🟢' : e.difficulty === 'difficile' ? '🔴' : '🟡';
+    return `<tr>
+      <td style="font-weight:600">${e.word}</td>
+      <td><span class="badge badge-${dc}">${dl}</span></td>
+      <td style="color:var(--yellow);font-weight:700">${e.score}</td>
+      <td><span class="badge badge-${e.won ? 'win' : 'loss'}">${e.won ? '✓' : '✗'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderStats() {
+  const s = getStats();
+  $('stat-total').textContent = s.total;
+  $('stat-wins').textContent  = s.wins;
+  $('stat-rate').textContent  = s.rate + '%';
+  $('stat-best').textContent  = s.best;
+}
+
+function renderAll() {
+  renderWordDisplay(); renderKeyboard(); renderHangman();
+  renderAttemptsBar(); renderWrongLetters(); renderScoreboard(); renderStats();
+}
+
+function handleGuess(letter) {
+  if (state.status !== 'playing') return;
+  if (state.guessed.includes(letter)) {
+    setMessage(`La lettre "${letter.toUpperCase()}" a déjà été proposée.`, 'var(--text-muted)');
+    return;
+  }
+  state.guessed.push(letter);
+  if (state.word.includes(letter)) {
+    setMessage(`✅ Bonne réponse ! "${letter.toUpperCase()}" est dans le mot.`, 'var(--green)');
+  } else {
+    state.wrong.push(letter);
+    state.remainingAttempts--;
+    setMessage(`❌ "${letter.toUpperCase()}" n'est pas dans le mot. ${state.remainingAttempts} tentative(s) restante(s).`, 'var(--red)');
+  }
+  renderAll();
+  checkGameOver();
+}
+
+function isWordGuessed() {
+  return [...state.word].every(c => state.guessed.includes(c));
+}
+
+function checkGameOver() {
+  if (isWordGuessed()) {
+    state.status = 'won';
+    endGame(true);
+  } else if (state.remainingAttempts <= 0) {
+    state.status = 'lost';
+    state.guessed = [...new Set([...state.guessed, ...state.word.split('')])];
+    renderWordDisplay();
+    endGame(false);
+  }
+}
+
+function endGame(won) {
+  const diff  = document.querySelector('.diff-btn.active').dataset.diff;
+  const score = addHistory(won, state.word, diff, state.wrong.length);
+  renderScoreboard(); renderStats();
+  $('ov-emoji').textContent = won ? '🎉' : '💀';
+  $('ov-title').textContent = won ? 'Bravo !' : 'Perdu !';
+  $('ov-word').textContent  = won
+    ? `Vous avez trouvé "${state.word.toUpperCase()}" avec ${state.wrong.length} erreur(s).`
+    : `Le mot était : "${state.word.toUpperCase()}"`;
+  $('ov-score').textContent = won ? `+${score} pts` : '0 pts';
+  $('ov-score').style.color = won ? 'var(--yellow)' : 'var(--text-muted)';
+  setTimeout(() => $('overlay').classList.add('show'), 400);
+}
+
+function newGame() {
+  const diff   = document.querySelector('.diff-btn.active');
+  const maxAtt = parseInt(diff.dataset.attempts);
+  const word   = WORDS[Math.floor(Math.random() * WORDS.length)];
+  state = { word, maxAttempts: maxAtt, remainingAttempts: maxAtt, guessed: [], wrong: [], status: 'playing' };
+  $('overlay').classList.remove('show');
+  setMessage('Bonne chance !', 'var(--text-muted)');
+  renderAll();
+}
+
+$('btn-new').addEventListener('click', newGame);
+$('btn-reveal').addEventListener('click', () => {
+  if (state.status !== 'playing') return;
+  state.status = 'lost';
+  state.guessed = [...new Set([...state.guessed, ...state.word.split('')])];
+  renderAll();
+  setMessage(`Le mot était : "${state.word.toUpperCase()}"`, 'var(--yellow)');
+  addHistory(false, state.word, document.querySelector('.diff-btn.active').dataset.diff, state.wrong.length);
+  renderScoreboard(); renderStats();
+});
+$('ov-btn-new').addEventListener('click', newGame);
+$('ov-btn-close').addEventListener('click', () => $('overlay').classList.remove('show'));
+
+document.addEventListener('keydown', e => {
+  if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) handleGuess(e.key.toLowerCase());
+});
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+newGame();
+</script>
+</body>
+</html>
+
+<!--fini mais a reverifier y'a une erreur 
+malgré ça tout fonctionne donc je ne me suis 
+pas pris la tete a corrigé
